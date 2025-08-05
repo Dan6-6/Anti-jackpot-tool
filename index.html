@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anti-Eurojackpot Tool</title>
+  <style>
+    body {
+      background-color: #121212;
+      color: #e0e0e0;
+      font-family: Arial, sans-serif;
+      padding: 2rem;
+      text-align: center;
+    }
+    button {
+      background-color: #d33;
+      color: #fff;
+      padding: 1rem 2rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      margin: 1rem;
+      cursor: pointer;
+    }
+    .kombination, .simulationsergebnis {
+      background-color: #1e1e1e;
+      margin: 1rem auto;
+      padding: 1rem;
+      border-radius: 12px;
+      max-width: 400px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.5);
+    }
+    .heatmap {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+      max-width: 400px;
+      margin: 2rem auto;
+    }
+    .heatmap div {
+      background-color: #444;
+      padding: 0.5rem;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧨 Anti-Eurojackpot Generator</h1>
+  <p>Vermeide versehentlichen Reichtum. Generiere Kombinationen, die garantiert nicht gewinnen!</p>
+  <button onclick="generiereKombis()">💥 Kombinationen erzeugen</button>
+  <button onclick="simuliereZiehungen()">🎰 100.000 Ziehungen simulieren</button>
+  <div id="ausgabe"></div>
+  <div class="heatmap" id="heatmap"></div>
+  <div id="simulation"></div>
+  <script>
+    let letzteKombis = [];
+    let haeufigkeit = Array(50).fill(0);
+
+    function istUnattraktiv(hauptzahlen) {
+      const unter32 = hauptzahlen.filter(n => n < 32).length;
+      const folgen = hauptzahlen.some((n, i, arr) => i > 0 && Math.abs(n - arr[i - 1]) === 1);
+      const runde = hauptzahlen.some(n => n % 10 === 0);
+      const doppelt = new Set(hauptzahlen).size !== hauptzahlen.length;
+      return unter32 <= 2 && !folgen && !runde && !doppelt;
+    }
+
+    function generiereKombis() {
+      const container = document.getElementById("ausgabe");
+      container.innerHTML = "";
+      document.getElementById("simulation").innerHTML = "";
+      letzteKombis = [];
+      haeufigkeit.fill(0);
+
+      for (let i = 0; i < 5; i++) {
+        let haupt, euro;
+        let versuche = 0;
+        do {
+          haupt = Array.from({length: 5}, () => Math.floor(Math.random() * 50) + 1);
+          euro = Array.from({length: 2}, () => Math.floor(Math.random() * 12) + 1);
+          haupt = [...new Set(haupt)].sort((a,b) => a-b);
+          euro = [...new Set(euro)].sort((a,b) => a-b);
+          versuche++;
+        } while ((!istUnattraktiv(haupt) || haupt.length < 5 || euro.length < 2) && versuche < 5000);
+
+        haupt.forEach(n => haeufigkeit[n - 1]++);
+        letzteKombis.push({haupt, euro});
+
+        const div = document.createElement("div");
+        div.className = "kombination";
+        div.innerHTML = `<strong>Kombi ${i+1}</strong><br>Hauptzahlen: ${haupt.join(', ')}<br>Eurozahlen: ${euro.join(', ')}`;
+        container.appendChild(div);
+      }
+
+      zeigeHeatmap();
+    }
+
+    function zeigeHeatmap() {
+      const map = document.getElementById("heatmap");
+      map.innerHTML = "";
+      haeufigkeit.forEach((v, i) => {
+        const feld = document.createElement("div");
+        feld.textContent = `${i + 1}`;
+        feld.style.backgroundColor = `rgba(211, 51, 51, ${0.1 + v * 0.2})`;
+        map.appendChild(feld);
+      });
+    }
+
+    function simuliereZiehungen() {
+      if (letzteKombis.length === 0) return alert("Bitte zuerst Kombinationen generieren!");
+      const simulationErg = document.getElementById("simulation");
+      simulationErg.innerHTML = "<div class='simulationsergebnis'><em>Simuliere 100.000 Ziehungen...</em></div>";
+
+      setTimeout(() => {
+        const ziehungen = 100000;
+        let treffer = Array(letzteKombis.length).fill(0);
+
+        for (let z = 0; z < ziehungen; z++) {
+          const gezogeneHaupt = Array.from({length: 5}, () => Math.floor(Math.random() * 50) + 1);
+          const gezogeneEuro = Array.from({length: 2}, () => Math.floor(Math.random() * 12) + 1);
+
+          letzteKombis.forEach((kombi, index) => {
+            const hTreffer = kombi.haupt.filter(n => gezogeneHaupt.includes(n)).length;
+            const eTreffer = kombi.euro.filter(n => gezogeneEuro.includes(n)).length;
+            if (hTreffer === 5 && eTreffer === 2) {
+              treffer[index]++;
+            }
+          });
+        }
+
+        simulationErg.innerHTML = "<div class='simulationsergebnis'><h3>🎰 Simulationsergebnis:</h3>" +
+          treffer.map((anz, i) => `Kombi ${i+1}: ${anz}x Jackpot`).join("<br>") +
+          "<br><br><em>100.000 Ziehungen simuliert. Risiko minimal! 💀</em></div>";
+      }, 100);
+    }
+  </script>
+</body>
+</html>
